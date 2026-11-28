@@ -1,29 +1,38 @@
 pipeline {
     agent any
 
-    stages {
+    environment {
+        IMAGE = 'amirt1710/my-app'
+    }
 
+    stages {
         stage('Checkout') {
             steps {
-                echo 'Getting source code from GitHub'
+                checkout scm
             }
         }
 
-        stage('Build') {
+        stage('Build Docker Image') {
             steps {
-                echo 'Building Docker Image'
+                sh 'docker build -t $IMAGE:latest .'
             }
         }
 
-        stage('Test') {
+        stage('Push Docker Image') {
             steps {
-                echo 'Testing Application'
-            }
-        }
-
-        stage('Deploy') {
-            steps {
-                echo 'Deployment stage'
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'docker-hub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push $IMAGE:latest
+                        docker logout
+                    '''
+                }
             }
         }
     }
