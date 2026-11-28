@@ -7,7 +7,7 @@ pipeline {
 
     stages {
 
-        // 1. Clone project from GitHub
+        // 1. Checkout
         stage('Checkout') {
             steps {
                 checkout scm
@@ -21,7 +21,7 @@ pipeline {
             }
         }
 
-        // 3. Push Docker Image to GHCR
+        // 3. Push Docker Image
         stage('Push Docker Image') {
             steps {
                 withCredentials([
@@ -52,6 +52,30 @@ pipeline {
                     sh '''
                         kubectl get nodes
                         kubectl get pods
+                    '''
+                }
+            }
+        }
+
+        // 5. Deploy to Kubernetes
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'kubeconfig',
+                        variable: 'KUBECONFIG'
+                    )
+                ]) {
+                    sh '''
+                        kubectl apply -f deployment.yaml
+                        kubectl apply -f service.yaml
+
+                        kubectl rollout restart deployment/my-app
+
+                        kubectl rollout status deployment/my-app
+
+                        kubectl get pods
+                        kubectl get services
                     '''
                 }
             }
